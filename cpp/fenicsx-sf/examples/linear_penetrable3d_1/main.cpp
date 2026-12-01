@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
     const T density2 = 1900;      // (kg/m^3)
 
     // Source parameters
-    const T sourceFrequency = 240;      // (Hz)
+    const T sourceFrequency = 2400;      // (Hz)
     const T sourceSpeed = 1.0;  // (m/s)
     const T sourceAmplitude = density1 * speedOfSound1 * sourceSpeed; // (Pa)
     const T period = 1 / sourceFrequency; // (s)
@@ -43,13 +43,13 @@ int main(int argc, char* argv[]) {
     // Domain parameters
     const T wavelength = speedOfSound1 / sourceFrequency;
     const T scattererRadius = 1.0;
-    const T simLength = 10.0 + 4*wavelength; // Simulation length (m)
+    const T simLength = 6.0 + 4*wavelength; // Simulation length (m)
 
     // FE parameters
     const int degreeOfBasis = 4;
 
     // Read mesh and mesh tags
-    int geom_order = 1;
+    int geom_order = 2;
     auto coord_element = fem::CoordinateElement<T>(mesh::CellType::hexahedron, geom_order);
     io::XDMFFile fmesh(MPI_COMM_WORLD, "../mesh.xdmf", "r");
     auto mesh = std::make_shared<mesh::Mesh<T>>(

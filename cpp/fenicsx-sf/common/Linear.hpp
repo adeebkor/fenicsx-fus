@@ -10,6 +10,9 @@
 #include <memory>
 #include <string>
 
+#include <basix/finite-element.h>
+#include <basix/quadrature.h>
+#include <basix/mdspan.hpp>
 #include <dolfinx.h>
 #include <dolfinx/geometry/utils.h>
 #include <dolfinx/la/Vector.h>
@@ -155,6 +158,7 @@ public:
       c_[i] = -1.0 / rho0_[i];
 
     coeff->x()->scatter_fwd();
+
   }
 
   /// Set the initial values of u and v, i.e. u_0 and v_0
@@ -227,6 +231,39 @@ public:
   /// @param[in] timeStep  time step size of the solver
   void rk4(const T& startTime, const T& finalTime, const T& timeStep) {
     // ------------------------------------------------------------------------
+    // Mesh to interpolate from high order geometry to 1st order
+    auto mesh_2d = std::make_shared<mesh::Mesh<T>>(mesh::create_rectangle<T>(
+        MPI_COMM_WORLD,
+        {{{-3., -3.}, {3., 3.}}},
+        {251, 251},
+        mesh::CellType::quadrilateral,
+        mesh::create_cell_partitioner(mesh::GhostMode::none)));
+
+    // Create function space for the 2D mesh
+    constexpr int degreeOfBasis_2d = 1;
+    basix::FiniteElement element_2d = basix::create_element<T>(
+        basix::element::family::P, basix::cell::type::quadrilateral, degreeOfBasis_2d,
+        basix::element::lagrange_variant::gll_warped,
+        basix::element::dpc_variant::unset, false
+    );
+
+    auto V_2d = std::make_shared<fem::FunctionSpace<T>>(fem::create_functionspace(mesh_2d, element_2d));
+    auto u_2d = std::make_shared<fem::Function<T>>(V_2d);
+
+    auto cell_map_2d
+        = mesh_2d->topology()->index_map(mesh_2d->topology()->dim());
+    assert(cell_map_2d);
+    std::vector<std::int32_t> cells_2d(
+    cell_map_2d->size_local() + cell_map_2d->num_ghosts(), 0);
+    std::iota(cells_2d.begin(), cells_2d.end(), 0);
+    geometry::PointOwnershipData<T> interpolation_data
+        = fem::create_interpolation_data<T>(
+            u_2d->function_space()->mesh()->geometry(),
+            *u_2d->function_space()->element(),
+            *u->function_space()->mesh(), std::span(cells_2d), 1e-8);
+    // ------------------------------------------------------------------------
+
+    // ------------------------------------------------------------------------
     // Computing function evaluation parameters
 
     std::string fname;
@@ -239,24 +276,24 @@ public:
     std::vector<double> point_coordinates(3 * Nx * Ny);
     for (std::size_t i = 0; i < Nx; ++i) {
       for (std::size_t j = 0; j < Ny; ++j) {
-        point_coordinates[3*j + 3*i*Ny] = i * 13.0 / (Nx - 1) - 6.5; 
-        point_coordinates[3*j + 3*i*Ny + 1] = j * 13.0 / (Ny - 1) - 6.5;
+        point_coordinates[3*j + 3*i*Ny] = i * 6.0 / (Nx - 1) - 3.0; 
+        point_coordinates[3*j + 3*i*Ny + 1] = j * 6.0 / (Ny - 1) - 3.0;
         point_coordinates[3*j + 3*i*Ny + 2] = 0.0; 
       }
     }
 
-    const int tdim = mesh->topology()->dim();
-    mesh->topology()->create_entities(tdim);
-    auto map = mesh->topology()->index_map(tdim);
+    const int tdim = mesh_2d->topology()->dim();
+    mesh_2d->topology()->create_entities(tdim);
+    auto map = mesh_2d->topology()->index_map(tdim);
     const std::int32_t num_entities = map->size_local() + map->num_ghosts();
     std::vector<std::int32_t> entities(num_entities);
     std::iota(entities.begin(), entities.end(), 0);
 
     // Compute evaluation parameters
-    auto bb_tree = geometry::BoundingBoxTree(*mesh, tdim, entities);
+    auto bb_tree = geometry::BoundingBoxTree(*mesh_2d, tdim, entities);
     auto cell_candidates = compute_collisions<double>(bb_tree, point_coordinates);
     auto colliding_cells = geometry::compute_colliding_cells<double>(
-      *mesh, cell_candidates, point_coordinates);
+      *mesh_2d, cell_candidates, point_coordinates);
 
     std::vector<std::int32_t> cells;
     std::vector<double> points_on_proc;
@@ -360,14 +397,21 @@ public:
       }
       // ----------------------------------------------------------------------
       // Collect data
-      if (t > 35.0 / s0 + 6.0 / freq && step_period < numStepPerPeriod) {
+      if (t > 8.5 / s0 + 6.0 / freq && step_period < numStepPerPeriod) {
         kernels::copy(*u_, *u_n->x());
         u_n->x()->scatter_fwd();
-
+    
         // Evaluate function
-        u_n->eval(points_on_proc, {num_points_local, 3}, cells, u_eval,
+        std::cout << "This is before\n";
+        u_2d->interpolate(*u_n, cells_2d, interpolation_data);
+        std::cout << "This is after\n";
+        u_2d->eval(points_on_proc, {num_points_local, 3}, cells, u_eval,
                   {num_points_local, 1});
         u_value = u_eval.data();
+
+        // u_n->eval(points_on_proc, {num_points_local, 3}, cells, u_eval,
+        //           {num_points_local, 1});
+        // u_value = u_eval.data();
 
         // Write evaluation from each process to a single text file
         MPI_Barrier(MPI_COMM_WORLD);

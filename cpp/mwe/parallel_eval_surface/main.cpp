@@ -91,6 +91,7 @@ int main(int argc, char* argv[]){
                 cells.push_back(link[0]);
             }
         }
+        /*
 
         std::size_t num_points_local = points_on_proc.size() / 3;
 
@@ -119,6 +120,7 @@ int main(int argc, char* argv[]){
             }
             MPI_Barrier(MPI_COMM_WORLD);
         }
+        */
     }
     return 0;
 }

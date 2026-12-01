@@ -6,7 +6,7 @@ P = 4  # Degree of polynomial basis
 Q = 5  # Number of quadrature points
 
 # Define mesh and finite element
-geom_order = 1
+geom_order = 2
 coord_element = element("Lagrange", "hexahedron", geom_order, shape=(3, ))
 mesh = Mesh(coord_element)
 e = element(basix.ElementFamily.P, basix.CellType.hexahedron, P,
