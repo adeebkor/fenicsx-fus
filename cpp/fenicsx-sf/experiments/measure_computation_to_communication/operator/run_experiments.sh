@@ -4,9 +4,9 @@ set -euo pipefail
 # Environment and compiled program
 machine="macbook-m5pro-docker"
 dolfinx_version="0.9.0"
-degree=4
-cells_per_direction=64
-ranks=4
+degree=8
+cells_per_direction=32
+ranks=8
 
 timestamp=$(date +%Y%m%d-%H%M%S)
 result_dir="results/${machine}/dolfinx-${dolfinx_version}"

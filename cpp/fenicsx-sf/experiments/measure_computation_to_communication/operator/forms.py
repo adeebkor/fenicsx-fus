@@ -3,7 +3,7 @@ from basix.ufl import element
 from ufl import (Coefficient, FunctionSpace, Mesh, TestFunction,
                  dx, inner)
 
-P = 4  # Degree of polynomial basis
+P = 8  # Degree of polynomial basis
 Q = P + 1  # Number of quadrature points
 
 print(f"Polynomial degree: {P}")

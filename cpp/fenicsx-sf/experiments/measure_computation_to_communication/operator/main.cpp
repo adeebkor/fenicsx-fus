@@ -46,7 +46,7 @@ int main(int argc, char* argv[]) {
         const T densityWater = 1000.0;      // (kg/m^3)
 
         // Set polynomial degree
-        const int P = 4;
+        const int P = 8;
 
         // Set number of elements (large)
         // std::size_t N;
@@ -72,16 +72,22 @@ int main(int argc, char* argv[]) {
         N = 8;
         }
         if (P == 3) {
-        N = 6;
+        N = 85;
         }
         if (P == 4) {
         N = 64;
         }
         if (P == 5) {
-        N = 3;
+        N = 51;
         }
         if (P == 6) {
-        N = 3;
+        N = 43;
+        }
+        if (P == 7) {
+        N = 37;
+        }
+        if (P == 8) {
+        N = 32;
         }
 
         // Create mesh
