@@ -365,7 +365,7 @@ int main(int argc, char* argv[]) {
                 csv << all_receive_neighbors[rank];
 
                 for (std::size_t j = 0; j < local_times.size(); ++j) {
-                    csv << ", " << all_times[time_offset + j];
+                    csv << "," << all_times[time_offset + j];
                 }
 
                 csv << "\n";
