@@ -18,6 +18,9 @@ python/src/fenicsxfus.egg-info
 *.vtu
 *.pvd
 
+# Ignore experiments output files
+*results/
+
 # Ignore build files
 *.c
 *.h
